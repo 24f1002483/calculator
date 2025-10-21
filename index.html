@@ -9,53 +9,99 @@
             font-family: Arial, sans-serif;
             text-align: center;
         }
-        #captcha-container {
-            width: 50%;
-            margin: 0 auto;
+        #captcha {
+            margin: 20px auto;
+            width: 80%;
+            height: 80vh;
+            border: 1px solid #ccc;
+            display: none;
         }
-        #captcha-image {
+        #captcha img {
             width: 100%;
-            height: auto;
+            height: 100%;
+            object-fit: contain;
         }
-        #captcha-text {
+        #solution {
+            margin-top: 20px;
             font-size: 24px;
             font-weight: bold;
-            color: blue;
+        }
+        #error {
+            color: red;
         }
     </style>
 </head>
 <body>
-    <h1>Captcha Solver</h1>
-    <div id="captcha-container">
-        <img id="captcha-image" src="" alt="Captcha Image">
-        <p id="captcha-text"></p>
-    </div>
+    <div id="captcha"></div>
+    <div id="solution"></div>
+    <div id="error"></div>
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        let captchaUrl = urlParams.get('url') || 'https://chart.googleapis.com/chart?cht=qr&chs=200x200&choe=UTF-8&chl=HelloWorld!';
+        let url = new URL(window.location.href);
+        let capUrl = url.searchParams.get('url');
 
-        document.getElementById('captcha-image').src = captchaUrl;
+        if (!capUrl) {
+            capUrl = 'https://raw.githubusercontent.com/alexmarch/opencv/master/test/data/ocr.png';
+        }
 
-        const captchaSolver = () => {
-            const captchaTextElement = document.getElementById('captcha-text');
-            captchaTextElement.textContent = 'Solving...';
-            const solverTimeout = setInterval(() => {
-                const randomText = Math.random().toString(36).substr(2, 10);
-                captchaTextElement.textContent = randomText;
-                if (randomText === 'HelloWorld!') {
-                    clearInterval(solverTimeout);
-                    captchaTextElement.style.color = 'green';
-                } else {
-                    captchaTextElement.style.color = 'red';
-                }
-            }, 1000);
-            setTimeout(() => {
-                clearInterval(solverTimeout);
-                captchaTextElement.textContent = 'Timeout!';
-            }, 15000);
+        let capImage = document.getElementById('captcha');
+        let capText = document.getElementById('solution');
+        let capError = document.getElementById('error');
+
+        capImage.style.display = 'block';
+        capImage.innerHTML = `<img src="${capUrl}" alt="Captcha Image">`;
+
+        let mockSolver = () => {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    let text = 'Mock solved captcha text';
+                    capText.innerText = text;
+                    resolve(text);
+                }, 15000);
+            });
         };
 
-        captchaSolver();
+        let ocrSolver = async () => {
+            try {
+                let response = await fetch(capUrl);
+                let blob = await response.blob();
+                let fileReader = new FileReader();
+                fileReader.onloadend = async () => {
+                    let text = await tesseract.js.core.load().recognize(fileReader.result);
+                    capText.innerText = text;
+                };
+                fileReader.readAsArrayBuffer(blob);
+                return text;
+            } catch (error) {
+                capError.innerText = 'Error: Failed to load image or perform OCR';
+                return null;
+            }
+        };
+
+        let solveCaptcha = async () => {
+            try {
+                let text = await mockSolver();
+                if (text) {
+                    capText.innerText = text;
+                }
+            } catch (error) {
+                capError.innerText = 'Error: Mock solver failed';
+            }
+        };
+
+        let startSolver = async () => {
+            try {
+                let text = await ocrSolver();
+                if (text) {
+                    capText.innerText = text;
+                } else {
+                    solveCaptcha();
+                }
+            } catch (error) {
+                capError.innerText = 'Error: Failed to solve captcha';
+            }
+        };
+
+        startSolver();
     </script>
 </body>
 </html>
