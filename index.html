@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Captcha Solver</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+        }
+        #captcha-container {
+            width: 50%;
+            margin: 0 auto;
+        }
+        #captcha-image {
+            width: 100%;
+            height: auto;
+        }
+        #captcha-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: blue;
+        }
+    </style>
+</head>
+<body>
+    <h1>Captcha Solver</h1>
+    <div id="captcha-container">
+        <img id="captcha-image" src="" alt="Captcha Image">
+        <p id="captcha-text"></p>
+    </div>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        let captchaUrl = urlParams.get('url') || 'https://chart.googleapis.com/chart?cht=qr&chs=200x200&choe=UTF-8&chl=HelloWorld!';
+
+        document.getElementById('captcha-image').src = captchaUrl;
+
+        const captchaSolver = () => {
+            const captchaTextElement = document.getElementById('captcha-text');
+            captchaTextElement.textContent = 'Solving...';
+            const solverTimeout = setInterval(() => {
+                const randomText = Math.random().toString(36).substr(2, 10);
+                captchaTextElement.textContent = randomText;
+                if (randomText === 'HelloWorld!') {
+                    clearInterval(solverTimeout);
+                    captchaTextElement.style.color = 'green';
+                } else {
+                    captchaTextElement.style.color = 'red';
+                }
+            }, 1000);
+            setTimeout(() => {
+                clearInterval(solverTimeout);
+                captchaTextElement.textContent = 'Timeout!';
+            }, 15000);
+        };
+
+        captchaSolver();
+    </script>
+</body>
+</html>
